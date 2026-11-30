@@ -1,0 +1,36 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    environment:
+      IDA_OCR_LANGUAGES: ${IDA_OCR_LANGUAGES:-eng+tam}
+      IDA_LLM_ENDPOINTS: ${IDA_LLM_ENDPOINTS:-}
+      IDA_LLM_ENDPOINT: ${IDA_LLM_ENDPOINT:-}
+      IDA_LLM_API_KEY: ${IDA_LLM_API_KEY:-}
+      IDA_LLM_MODEL: ${IDA_LLM_MODEL:-}
+      IDA_PUBLIC_ORIGIN: ${IDA_PUBLIC_ORIGIN:-}
+      IDA_TTS_MODEL: ${IDA_TTS_MODEL:-}
+      IDA_TTS_VOICE: ${IDA_TTS_VOICE:-}
+      IDA_STT_MODEL: ${IDA_STT_MODEL:-}
+    # No published backend port: all browser traffic uses the frontend proxy.
+    expose:
+      - "8000"
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "127.0.0.1:${IDA_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

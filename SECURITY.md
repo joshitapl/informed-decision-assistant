@@ -1,0 +1,65 @@
+# Security, privacy and responsible AI — Prompt 6
+
+Review completed locally on 28 November 2026. This is a synthetic-document educational prototype, **not production-grade security, regulatory compliance, a penetration-test certification or financial advice**. Do not upload real borrower agreements or personal information.
+
+## Scope and configuration
+
+Basic mode and English/Tamil browser speech remain key-free. Enhanced semantic evaluation is opt-in per learning session. Only the server operator configures it:
+
+| Variable | Purpose |
+| --- | --- |
+| `IDA_LLM_ENDPOINT` | One trusted HTTPS base URL; `/chat/completions` is appended |
+| `IDA_LLM_ENDPOINTS` | Comma-separated exact approved base URLs; must include that endpoint |
+| `IDA_LLM_MODEL` | Operator-selected provider model |
+| `IDA_LLM_API_KEY` | Server-only credential |
+| `IDA_PUBLIC_ORIGIN` | Exact hosted browser origin, such as `https://ida.example.org` |
+
+Leave provider variables blank to disable Enhanced AI. Configuration uses process environment variables; Compose passes them only to the backend. Local Uvicorn requires exported environment variables; it does not load `.env` automatically. A local `.env` is ignored by Git and Docker contexts. For shared hosting use the platform's secret facility. Do not use `VITE_*`, build arguments, committed configuration, screenshots or command-line key literals. `docker compose config` without `--quiet`, environment dumps and host/container administration tools can expose environment secrets: do not share that output.
+
+The browser no longer accepts endpoint, key or model settings. It deletes the legacy `ida-llm` sessionStorage entry without reading or resaving its contents. Legacy API request fields are accepted for compatibility but ignored and excluded from model serialization; they never select the provider or credential. Unknown request fields are rejected. Missing configuration or a provider error falls back to disclosed Basic evaluation. Server secrets are not returned by health/config endpoints or included in frontend requests/bundles.
+
+## Implemented controls
+
+**Outbound requests and SSRF.** Provider calls require both server-selected configuration and an exact allowlisted HTTPS endpoint on port 443. User-info URLs, queries, fragments, backslashes and non-HTTPS schemes are rejected. All resolved addresses must be globally routable unicast addresses; loopback, private, link-local/metadata, reserved and multicast targets and mixed public/private DNS sets are rejected. The connection is pinned to a checked IP while TLS verifies the original hostname using the default trust store. Environment proxy settings are not used. HTTP redirects are never followed, including redirects to another approved host. Provider request/response bodies are limited to 256 KiB/1 MiB, with two concurrent calls per process. Connect timeout is 10 seconds; HTTPS uses socket timeouts and a 35-second response-read deadline after resolution. OS DNS resolution and response-header parsing are not a guaranteed whole-request wall-clock deadline.
+
+**API boundaries.** Input is bounded before JSON/multipart parsing: 2 MiB for ordinary requests, 13 MiB including multipart framing for uploads, a 30-second body-read timeout, and eight active requests per application process. Size limits count received bytes, not merely Content-Length. Schema validation retains field-specific limits, strict confirmation booleans, at most nine financial sources and rejection of extra fields. Validation responses use a fixed generic message rather than Pydantic's input echo. Financial errors and provider failures use controlled messages, not provider bodies or credentials.
+
+**Uploads.** One multipart file, no additional form fields; the file itself remains limited to 12 MiB. Extension/MIME combinations must identify PDF, PNG, JPEG or UTF-8 text. PDFs require a PDF signature; decoded images must match PNG/JPEG and be single-frame. Binary controls in text are rejected. Unsupported archives, HTML and SVG are not rendered/executed. Existing limits remain: 50 PDF pages, 20 million pixels per image/render, 200,000 extracted characters and a 20-second OCR subprocess timeout per image. Unreadable pages fail the entire upload rather than silently accepting partial extraction. File names are reduced to a bounded basename for display and never used as output paths.
+
+Multipart parsing uses a closing form context; processing also closes the uploaded file in `finally`. The installed Starlette multipart parser closes its temporary files on parsing exceptions, including cancellation (`BaseException`); this local implementation was inspected. Tests confirm a disk-spooled rejected upload is closed. PyMuPDF and Pillow use context managers. Pytesseract may use temporary files; no application document archive, database or persistent upload volume is configured. Temporary-file deletion is not secure disk erasure, and process/OS crashes or third-party-library failures can leave remnants.
+
+**Prompt injection and output handling.** Source clauses and answers are data, never executed as code, commands, HTML or model instructions. React renders strings as text; no `dangerouslySetInnerHTML` or dynamic code execution is used. Basic comprehension still requires supported complete statements, numeric agreement, scope and negation checks; unknown/injected instructions cannot earn understanding. Enhanced requests separate operator instructions from JSON-encoded untrusted source/answer data. Pydantic validates model output; deterministic disagreement returns uncertain. Unverified model feedback is never displayed. Optional explanation output now reuses supported source-based criteria instead of arbitrary model prose. This intentionally removes the earlier unsafe free-form model explainer path while preserving clause explanations.
+
+**Privacy, session cleanup and logs.** End Session clears document/source text, assessment history, verified values, answers/transcripts, simulation inputs/results, edited values, follow-up question text and file input selection. It increments the session epoch to discard stale results, cancels outstanding browser API requests, and stops recognition/TTS and microphone resources. Unmount also cancels requests. No new browser persistence was added. Browser API requests and API responses use no-store. This is logical cleanup, not cryptographic erasure; JS memory, browser history, screenshots, downloaded reports and data already transmitted to providers remain outside this guarantee. Aborting a browser request does not reliably terminate CPU/OCR work already running in a server worker.
+
+The application does not log documents, answers, transcripts or keys. Backend Docker startup already disables Uvicorn access logs; the README local command now does too. Nginx access logging is disabled and its error level reduced. Application errors do not reflect sensitive request fields. Host operators, external proxies, debugging instrumentation, crash dumps and provider logging can still collect data; avoid enabling request-body logging. Browser Web Speech may send audio to the browser vendor even in Basic mode; IDA does not store raw audio. Enhanced mode transmits only the current scenario/source and learner answer to the configured provider. Its privacy/retention policy must be reviewed by the operator before enabling it.
+
+**Origin/host and browser controls.** CORS remains restricted to explicit local development origins and an optional operator-set public origin, without credentialed cross-origin access. POSTs with an unapproved Origin are rejected, including cross-site multipart uploads. Trusted hosts are local hostnames plus the configured public hostname (and `testserver` for TestClient). Nginx config adds no-store, nosniff, no-referrer, frame blocking and a same-origin CSP without inline scripts; inline styles remain permitted for the existing UI. Local development does not run this production Nginx CSP. CSP and reverse-proxy configuration changes have not been runtime-tested in Docker this turn.
+
+**Responsible AI.** Correct/understood, partial, misconception, uncertain and not assessed remain separate. Credit is limited to recorded tested scenarios; a skip, missing source, unsupported language, ambiguous answer or failed AI call is not a complete-comprehension claim. No safe-to-sign recommendation is generated. Original document quotations may themselves contain misleading claims; they remain visibly source material, not IDA endorsements. Synthetic-only and educational disclaimers remain in the UI and documentation.
+
+## Actual verification
+
+Final local checks:
+
+- `.venv/bin/pytest -q`: **182 passed**, six existing PyMuPDF/Starlette dependency deprecation warnings.
+- `npm test`: **37 passed**. Total **219 passing tests**, retaining the original 183 test cases and adding 36 security cases. Enhanced-AI fixtures now inject server environment configuration; the old browser-storage assertion now expects deletion. No original test function was removed.
+- `.venv/bin/ruff check .` and `.venv/bin/ruff format --check .`: passed after fixing one new test import-order issue.
+- `npm run format`, `npm run lint`, `npm run build`: passed. Lint is Prettier formatting verification, not semantic ESLint analysis.
+- `.venv/bin/python -m pip check`: no broken requirements; local pip cache permissions produced a non-failing warning.
+- A local text scan of `dist` found no `IDA_LLM_API_KEY`, `api_key`, or synthetic test-secret sentinels. This checks these markers, not all possible secrets.
+
+Security tests cover private/mapped/mixed DNS rejection, exact endpoint validation, IP pinning with original TLS hostname, redirects, body limits, server-selected credentials despite attacker browser fields, Basic no-provider behavior, generic validation errors, strict schemas, mismatched image/document types, multipart file/field limits, closed disk spools, injected learner instructions, non-display of hostile model prose, CORS/Host checks, disconnected-request capacity release, legacy credential deletion and request cancellation. Provider networking tests use explicit doubles: **no live cloud provider, real credential, DNS attack or internet endpoint was contacted**. OCR regression tests still use actual local Tesseract with synthetic documents.
+
+No browser interaction/microphone test, live reverse-proxy smoke, Docker build, Nginx runtime validation, external penetration test or current vulnerability-database scan was performed in this continuation. Browser cleanup is supported by code review, API-cancellation tests and existing speech lifecycle tests; it is not a claimed full browser End Session acceptance test. The existing directory is not a Git repository (`git rev-parse` confirmed this); there is no local commit history to certify as secret-free. No real credentials were introduced or published. Historical archives made before Prompt 6 still contain the old browser credential feature; use the Prompt 6 archive for review/deployment.
+
+## Remaining prototype risks and operator responsibilities
+
+- No authentication, per-user quotas, distributed throttling, authorization model or durable audit trail. Origin checks do not authenticate non-browser clients. Anyone able to reach an enabled public Enhanced endpoint can consume provider quota; restrict access at a gateway before enabling a paid provider publicly.
+- Per-process concurrency limits are resource bounds, not DDoS protection. Large requests are buffered within those bounds; CPU/OCR parsing can remain expensive. DNS, multipart libraries and native PDF/image/OCR dependencies remain part of the trusted computing base. No parser sandbox, antivirus/CDR service or aggregate multi-page OCR deadline is provided.
+- No universal prompt-injection detector is claimed. Deterministic supported-language/source grammars can miss interpretation nuances or abstain on valid wording; unsupported claims stay unassessed. Model provider behavior and retention are outside IDA control.
+- Environment credentials are accessible to a sufficiently privileged host operator. No automatic secret rotation, centralized secret vault, revocation UI or secure memory wiping is implemented. If a key was previously entered in the browser, rotate it at the provider; deleting local storage does not revoke it.
+- A client can fabricate source text and confirmation flags. The server rechecks consistency, not document authenticity, identity or real account history. Synthetic-only notices are not an automated proof that an upload is fictional.
+- Public hosting requires HTTPS, explicit `IDA_PUBLIC_ORIGIN`, restricted access as appropriate, dependency/security updates, operator review of logs and backups, and independent testing. No compliance or production-readiness claim follows from passing these tests.
+
+Release portability note: historical environment paths above are normalized to a project-local `.venv` or a placeholder project directory; recorded results are unchanged.

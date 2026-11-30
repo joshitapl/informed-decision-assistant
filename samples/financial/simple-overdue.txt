@@ -1,0 +1,10 @@
+SAMPLE PERSONAL LOAN AGREEMENT — DEMO ONLY
+Lender: Example Finance (fictional)
+Principal amount: ₹2,00,000.
+Annual interest rate: 18% fixed per annum, reducing balance.
+Repayment: 36 monthly instalments. EMI: ₹7,230.
+Processing fee: ₹2,000 (one-time, deducted at disbursal).
+Late payment: ₹500 late fee per missed instalment, plus simple interest at 2% per month on overdue EMI.
+Prepayment: Allowed after 6 EMIs; charge of 3% of the prepaid principal.
+Collateral: No collateral required (unsecured personal loan).
+Other charges: No other charges are listed in this sample.

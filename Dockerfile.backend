@@ -1,0 +1,26 @@
+FROM python:3.14.0-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    IDA_OCR_LANGUAGES=eng+tam
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       tesseract-ocr tesseract-ocr-eng tesseract-ocr-tam libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements-container.txt ./
+RUN pip install --no-cache-dir -r requirements-container.txt \
+    && pip check \
+    && tesseract --list-langs | grep -x eng \
+    && tesseract --list-langs | grep -x tam
+
+RUN groupadd --gid 10001 ida && useradd --uid 10001 --gid ida --no-create-home ida
+COPY main.py documents.py extraction.py provider.py comprehension.py finance.py security.py talk.py ./
+COPY samples ./samples
+USER ida
+EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \
+    CMD python -c "import json,urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3))['ok'] is True"
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

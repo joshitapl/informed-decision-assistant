@@ -1,174 +1,458 @@
 # IDA — Informed Decision Assistant
 
-A voice-first educational prototype for understanding **synthetic personal-loan agreements**, using React, FastAPI, deterministic financial calculations and English/Tamil explanations. IDA is not financial/legal advice, a lending decision or a recommendation to sign an agreement.
+### Understand Before You Agree.
 
-## IDA: voice-first AI learning in six languages
+A voice-first AI educational assistant that helps people understand complex personal loan agreements, explore financial consequences and assess their understanding before making financial decisions.
 
-IDA is now one interactive AI screen with four tabs, all usable by voice or text in English, Hindi, Tamil, Telugu, Kannada and Malayalam:
+**Built for Scaler HackOS | Everyday Access for All**
 
-- **Talk**: ask anything about the document and hear the answer, including "what if I skip 3 months?" stories.
-- **Key terms**: the amount, rate, EMI, tenure, fees, penalty, prepayment, collateral and other charges IDA found, each with its original wording and page. Confirm or edit a value (checked against the original clause), ask IDA to **Explain** it, or **Quiz me** on it.
-- **What if?**: EMI, missed-payment and prepayment calculators using your confirmed terms (exact maths in code), with an "Explain this to me" button that has IDA speak the result in your language.
-- **My progress**: a practice quiz where IDA asks a real-life scenario question about each term, listens to your spoken answer, judges it with encouraging feedback and hints, and tracks what you understand. Read the report aloud, or print or save it as PDF.
+---
 
-During practice you can say _hint_, _skip_, _try again_ or _stop_, or tap the buttons. Upload a document, paste text, or use the English or Tamil sample.
+## Problem Statement
 
-The older step-by-step "classic" learning mode has been removed; its features live in the tabs above. Its rule-based endpoints (`/api/explain`, `/api/scenario`, `/api/evaluate`) remain in the backend but the app no longer uses them.
+Access to financial services does not necessarily mean access to financial understanding.
 
-### Setup details
+Loan agreements often contain complex legal terminology, conditional charges, repayment obligations and financial calculations that first-time borrowers may struggle to understand.
 
-The app now opens on **Talk to IDA**: tap the mic and speak (or type) in **English, Hindi, Tamil, Telugu, Kannada or Malayalam**. IDA explains the loaded document in simple words, answers any question from it, and tells short "what if" stories such as _"What happens if I skip three months?"_ using rupee figures computed in code from the document's own terms. It keeps listening after each reply (switch off with "Keep listening"), and you can tap the mic to interrupt it.
+Language barriers and limited financial literacy make this particularly challenging for underserved communities.
 
-Understanding free speech in six languages needs an AI model, so this feature requires a key. Without one, the screen still opens and tells you so. Set it in a `.env` file next to `docker-compose.yml` (never in source code). Any OpenAI-compatible HTTPS provider works; example for Google Gemini (has a free tier):
+IDA addresses this accessibility gap by transforming complex loan documents into interactive, multilingual conversations that help users understand their financial obligations.
 
-```sh
-IDA_LLM_ENDPOINTS=https://generativelanguage.googleapis.com/v1beta/openai
-IDA_LLM_ENDPOINT=https://generativelanguage.googleapis.com/v1beta/openai
-IDA_LLM_MODEL=gemini-2.5-flash
-IDA_LLM_API_KEY=your-key
+## Our Solution
+
+IDA goes beyond conventional document summarization.
+
+It combines document extraction, voice interaction, deterministic financial calculations and scenario-based comprehension assessment to help users understand the practical implications of a loan agreement.
+
+Instead of simply telling users what a document contains, IDA encourages them to explain their understanding, identifies misconceptions and provides additional explanations where needed.
+
+## Key Features
+
+### 1. Talk to IDA
+
+- Voice-first conversational interface.
+- Ask questions about a loaded loan agreement.
+- Receive simplified explanations of financial terminology.
+- Explore real-life financial scenarios.
+- Interrupt ongoing speech and ask follow-up questions.
+- Text interaction where supported.
+
+### 2. Intelligent Document Understanding
+
+- Upload PDF, PNG, JPEG or UTF-8 text documents.
+- OCR support for English and Tamil scanned documents.
+- Extract important financial terms:
+  - Loan principal
+  - Annual interest rate
+  - Monthly EMI
+  - Loan tenure
+  - Processing fees
+  - Late-payment penalties
+  - Prepayment conditions
+  - Collateral and additional charges
+- Compare extracted information with the original document.
+- Flag missing, unsupported or conflicting values.
+- Allow users to review and confirm extracted terms.
+
+### 3. Financial What-If Simulations
+
+Explore the potential financial consequences of:
+
+- Monthly EMI obligations.
+- Missed or delayed payments.
+- Additional charges.
+- Early repayment.
+- Partial prepayment.
+
+Financial calculations use deterministic Python Decimal arithmetic rather than relying on AI-generated numerical estimates.
+
+Calculations depend on confirmed document terms and supported financial methods. Missing information is not silently invented.
+
+### 4. Teach-Back and Comprehension Assessment
+
+IDA evaluates demonstrated understanding through practical scenario-based questions.
+
+The learning process includes:
+
+1. Explain a financial concept.
+2. Present a real-life scenario.
+3. Ask the user to explain their understanding.
+4. Identify misconceptions or unresolved doubts.
+5. Provide additional explanations and hints.
+6. Reassess understanding.
+7. Generate an evidence-based learning report.
+
+The report reflects demonstrated understanding of assessed concepts. It does not certify complete comprehension, informed consent or suitability of a loan.
+
+### 5. Multilingual Accessibility
+
+IDA provides six configured conversation languages:
+
+| Language | Availability |
+|----------|--------------|
+| English | Primary prototype language |
+| Tamil | Primary prototype language |
+| Hindi | Configured conversation language |
+| Telugu | Configured conversation language |
+| Kannada | Configured conversation language |
+| Malayalam | Configured conversation language |
+
+Cloud speech recognition and synthesis depend on the configured AI provider.
+
+Browser-based speech availability and recognition accuracy vary by operating system, browser, device and language.
+
+Comprehensive end-to-end voice validation across all six languages remains pending.
+
+## Quick Start
+
+### Prerequisites
+
+- Git
+- Docker Desktop or Docker Engine
+- Docker Compose plugin
+- Internet connection for the initial container build
+
+Host installations of Python, Node.js and Tesseract are not required for the Docker workflow.
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/joshitapl/informed-decision-assistant.git
+cd informed-decision-assistant
 ```
 
-**Natural AI voice and hearing.** With a Gemini endpoint, IDA also speaks with Google's AI voice and understands your speech through the AI, so Tamil, Hindi, Telugu, Kannada and Malayalam sound the same on every computer and need no Windows voice packs. A "Natural AI voice and hearing" checkbox appears under the mic (on by default); if the AI voice fails, IDA falls back to the browser voice. Your spoken text and recordings are sent to Google, so use only sample or synthetic documents. **Voice check** (link at the top of the Talk screen) tests the microphone, AI hearing, the AI voice in each language and the browser voices, and shows the exact reason when something fails. If the default voice model has been retired, IDA looks up a working one automatically unless you pin `IDA_TTS_MODEL`. Optional `.env` settings: `IDA_TTS_MODEL` (default `gemini-3.1-flash-tts-preview`), `IDA_TTS_VOICE` (default `Kore`), `IDA_STT_MODEL` (default: your `IDA_LLM_MODEL`). If a log line says HTTP 404 for speech, the model name has been retired; set a current one.
+### Run the Application
 
-Then run `docker compose up --build`. Use Chrome or Edge for the microphone; install the language's voice in your OS if speech output is silent (Windows: Settings → Time & language → Speech). Voice quality and recognition accuracy vary by device and language. Have a native speaker review the financial wording before relying on it. To add a language, add one entry to `LANGUAGES` in `talk.py` and one to `talkLanguages`/`talkText` in `src/talkCopy.js`.
-
-## Install Docker
-
-Only Git and Docker with the Compose plugin are needed for the container workflow. You do **not** need host Python, Node.js, Tesseract, API keys, cloud accounts or downloaded LLM models.
-
-| System  | Installation and preparation                                                                                                                                                                                                                                                                    |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows | Install Docker Desktop for Windows. Enable its WSL 2 backend and Linux containers; complete any requested WSL setup/restart. Start Docker Desktop and wait until its engine is running. Use PowerShell or a WSL terminal for the commands below. Install Git for Windows if cloning.            |
-| macOS   | Install Docker Desktop for your CPU: Apple Silicon or Intel. Start it and complete first-run setup. Use Terminal. Apple Silicon build/startup/health was manually verified by the project owner.                                                                                                |
-| Linux   | Install Docker Engine and the Docker Compose plugin using your distribution's Docker installation instructions. Start the Docker service (`sudo systemctl start docker` on systemd distributions). Ensure your account can access Docker, or prefix Docker commands with `sudo` where required. |
-
-Check the installation:
-
-```sh
-docker version
-docker compose version
-```
-
-Use `docker compose` (the plugin), not the legacy `docker-compose` executable. First build requires internet access for base images, package registries and OCR language packages.
-
-## Clone or extract, then start
-
-The repository has not been published by this preparation task. Replace `REPOSITORY_URL` with the actual GitHub URL supplied with the submission; it is a placeholder, not a working repository address.
-
-```sh
-git clone REPOSITORY_URL ida
-cd ida
+```bash
 docker compose up --build
 ```
 
-Alternatively, extract `IDA-GitHub-Ready.zip` and open a terminal inside the extracted `IDA-GitHub-Ready` folder, which contains `docker-compose.yml`. Run the same Compose startup command there.
+### Open IDA
 
-**Single application URL: http://localhost:8080**
+http://localhost:8080
 
-Wait until both services are healthy. No `.env` file is needed; optional provider variables default to blank. Keep them blank for key-free operation. If your shell already contains `IDA_LLM_*` variables from another setup, unset them or set them to empty before the run. Do not add credentials to source files.
+The application is served through a single local URL.
 
-For background startup and checks, use these commands on Windows, macOS or Linux:
+No API key is required to build the containers or open the main application screen.
 
-```sh
-docker compose up --build -d --wait --wait-timeout 240
+Enhanced AI conversation, cloud speech recognition and natural AI speech require optional provider configuration.
+
+If credentials are unavailable, the application exposes the relevant limitation instead of preventing the main screen from loading.
+
+### Verify Application Health
+
+```bash
 docker compose ps
 ```
 
-Open `http://localhost:8080/api/health` in a browser; expect `"ok": true`. Frontend requests go through Nginx to `backend:8000`; the backend is not separately published to the host.
+API health endpoint:
 
-Stop and restart:
+http://localhost:8080/api/health
 
-```sh
+Expected response includes:
+
+```json
+{
+  "ok": true
+}
+```
+
+### Stop the Application
+
+```bash
 docker compose down
-docker compose up -d
 ```
 
-For foreground mode, Ctrl+C stops the attached run. End Session in the app clears its current document/assessment state; stopping containers does not erase exported reports or browser memory securely.
+## Optional AI Configuration
 
-## Key-free learning workflow
+The application supports an operator-configured OpenAI-compatible HTTPS provider.
 
-1. Choose English or Tamil. Text mode is available without microphone access.
-2. Load the synthetic sample, or upload a supported fictional PDF, PNG, JPEG or UTF-8 text file.
-3. Compare extracted terms with the original source and confirm them. Unsupported, missing or conflicting values remain unverified.
-4. Read/listen to the explanation and answer the displayed scenario. In the English sample's principal scenario, `I borrow ₹200000` matches the source; an incorrect amount is a misconception. This demonstrates only that tested scenario.
-5. Review feedback, explanations and reassessment. The report retains demonstrated evidence, earlier misconceptions, unresolved doubts and attempt history without inventing a comprehension percentage.
-6. Confirm principal, annual interest and tenure before calculating EMI. Confirm printed EMI and fee clauses for comparisons and other available results. Simulations disclose assumptions and keep missing information unknown.
+Google Gemini is the configured provider for enhanced AI conversation and cloud voice functionality in this prototype.
 
-For voice, choose **Start voice guide** and allow the microphone explicitly. Use next, previous, repeat, slower, explain again, confirm, skip and show report. Tap **Interrupt and speak** to stop playback before speaking. Review/edit the actual transcript before assessment. Browser recognition may use the browser vendor's online service even though IDA requires no speech API key. Tamil voice availability and recognition accuracy depend on the browser/OS/device; text/tap fallback remains available. Hindi, Marathi and arbitrary code-mixed recognition are not supported.
+To enable enhanced functionality, create a local `.env` file:
 
-## Verification status
-
-- **228 automated tests passed:** 182 Python and 46 Node tests. Formatting, Ruff and production build passed.
-- The owner manually verified Compose configuration, image build, both containers healthy, API health and home-screen loading on Apple Silicon.
-- Actual microphone/spoken-output tests and the complete manual workflow remain pending with the teammate. These are not claimed as passed.
-- Windows, Linux, Intel/AMD64, printer output and comprehensive accessibility/device compatibility have not been independently validated.
-
-[TEST_RESULTS.md](TEST_RESULTS.md) contains evidence attribution, earlier failed attempts, reused workflow evidence and the pending human checklist. No production-security or regulatory-compliance claim is made.
-
-## Troubleshooting
-
-| Symptom                                   | Action                                                                                                                                                                                                               |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Docker daemon unavailable                 | Start Docker Desktop or the Linux Docker service; rerun `docker version`.                                                                                                                                            |
-| Permission denied on the Docker socket    | Check local Docker access permissions. Docker access is privileged; follow your host's setup policy rather than exposing the socket publicly.                                                                        |
-| Registry timeout / image metadata failure | Check Docker Desktop/network/proxy/VPN connectivity and retry the build. This occurred during agent verification; the owner's later manual build succeeded.                                                          |
-| Port 8080 occupied                        | Stop the other listener, or copy `.env.example` to `.env`, set `IDA_PORT=8081` and `IDA_PUBLIC_ORIGIN=http://localhost:8081`, then restart. Use that chosen URL consistently. Default judging URL remains port 8080. |
-| Backend starting / 503                    | Check `docker compose ps` and `docker compose logs --tail=100 backend frontend`. Never share credentials, environment dumps or borrower data.                                                                        |
-| `--wait` not recognized                   | Use a Compose version with wait support, or use `docker compose up --build` and inspect `docker compose ps`.                                                                                                         |
-| OCR unavailable / unreadable scan         | Use a clear synthetic scan or text sample. Container builds install English/Tamil Tesseract packs; unreadable pages are rejected rather than silently omitted.                                                       |
-| Voice unavailable                         | Use text/tap controls; check browser/OS permissions and installed voices. Remote hosting requires HTTPS for microphone access.                                                                                       |
-| Calculation unavailable                   | Confirm all required sources and use a supported interest method. Do not invent missing fees, dates or balances.                                                                                                     |
-
-## Optional Enhanced AI and privacy
-
-Basic mode needs no provider. Enhanced AI is operator-configured through `IDA_LLM_ENDPOINT`, the exact `IDA_LLM_ENDPOINTS` allowlist, `IDA_LLM_MODEL` and `IDA_LLM_API_KEY`. Configure secrets only in the backend process environment or an ignored local environment file. Never use `VITE_*`, browser storage, Docker build arguments or committed keys. `.env.example` contains blank safe defaults. Enhanced failure falls back to disclosed Basic mode; AI/deterministic disagreement stays uncertain.
-
-Read [SECURITY.md](SECURITY.md) before public hosting. There is no built-in authentication or per-user provider quota; restrict public access before enabling paid AI. Use synthetic data only. Documents and answers are transient application data, but OCR may use temporary files and external speech/AI providers have their own retention policies. Printed/saved reports can contain learner answers.
-
-## Developer checks (optional)
-
-The container workflow above is preferred for reproducibility. Local development uses Python 3.14, a Node version supported by package.json (the container pins Node 24.14.1), and Tesseract with English/Tamil packs for OCR tests.
-
-macOS/Linux:
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-dev.txt
-npm ci
-.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log
+```bash
+cp .env.example .env
 ```
 
-Windows PowerShell:
+Configure the following environment variables:
 
-```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-npm ci
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log
+```env
+IDA_LLM_ENDPOINTS=https://generativelanguage.googleapis.com/v1beta/openai
+IDA_LLM_ENDPOINT=https://generativelanguage.googleapis.com/v1beta/openai
+IDA_LLM_MODEL=gemini-flash-lite-latest
+IDA_LLM_API_KEY=YOUR_API_KEY
+IDA_TTS_VOICE=Kore
 ```
 
-In a second terminal run `npm run dev`, then use the Vite URL printed there (development only). Run tests with the virtual environment's Python:
+Replace `YOUR_API_KEY` with your own provider credential.
 
-```sh
+Model availability may change. Use a currently supported compatible model if the example model is unavailable.
+
+Optional voice configuration:
+
+```env
+IDA_TTS_MODEL=gemini-3.1-flash-tts-preview
+IDA_TTS_VOICE=Kore
+```
+
+Restart the application after changing the environment:
+
+```bash
+docker compose down
+docker compose up --build
+```
+
+### Credential Security
+
+- Never commit the `.env` file.
+- Never expose API keys in frontend source code.
+- Never include credentials in screenshots or demonstration videos.
+- `.env.example` provides safe configuration placeholders.
+- API credentials are configured through the backend environment.
+
+## Application Workflow
+
+1. Open IDA.
+2. Select a conversation language.
+3. Load a synthetic sample or upload a fictional loan agreement.
+4. Review the extracted financial terms.
+5. Confirm relevant values against the source document.
+6. Ask IDA questions using supported voice or text interaction.
+7. Explore financial what-if scenarios.
+8. Participate in comprehension assessments.
+9. Review feedback and unresolved doubts.
+10. Generate a learning report.
+
+## Application Interface
+
+IDA organizes its functionality into four interactive tabs.
+
+| Tab | Purpose |
+|-----|---------|
+| Talk | Conversational document understanding |
+| Key Terms | Extraction, verification and explanation |
+| What If? | Financial simulations and calculations |
+| My Progress | Comprehension assessment and reporting |
+
+## Operation Without API Keys
+
+The Docker deployment and main application screen do not require API credentials.
+
+Local components include document processing, financial calculation logic and rule-based assessment endpoints.
+
+Enhanced AI conversation and cloud speech services require a configured provider.
+
+The availability of individual interactive features without credentials depends on the current interface and supported local functionality.
+
+The project does not claim that the complete cloud-powered voice experience operates without an API key.
+
+## Technical Architecture
+
+```mermaid
+flowchart TD
+    A[User] --> B[React Interface]
+    B --> C[Nginx Reverse Proxy]
+    C --> D[FastAPI Backend]
+    D --> E[Document Processing and OCR]
+    D --> F[Financial Calculation Engine]
+    D --> G[Comprehension Assessment]
+    D --> H[Optional Gemini AI Provider]
+    H --> I[Cloud Speech Recognition and Synthesis]
+    E --> J[Verified Financial Terms]
+    F --> K[Financial Simulations]
+    G --> L[Learning Report]
+```
+
+## Technology Stack
+
+| Component | Technology |
+|-----------|------------|
+| Frontend | React, Vite, JavaScript |
+| Backend | Python, FastAPI |
+| Document processing | PDF and image extraction |
+| OCR | Tesseract |
+| Financial calculations | Python Decimal |
+| Enhanced AI | Google Gemini |
+| Cloud voice | Gemini speech recognition and synthesis |
+| Voice fallback | Browser speech capabilities |
+| Reverse proxy | Nginx |
+| Deployment | Docker Compose |
+| Backend testing | Pytest |
+| Frontend testing | Node.js tests |
+| CI | GitHub Actions |
+
+## Downstream Dependencies and Risks
+
+| Dependency | Purpose | Risk and mitigation |
+|------------|---------|---------------------|
+| Gemini API | Enhanced conversation and reasoning | Provider outages, quota limits and usage costs may affect availability. |
+| Gemini speech services | Speech recognition and natural voice output | Cloud speech can encounter quota or model availability errors. |
+| Browser speech services | Alternative speech interaction | Language and device support vary. Text or tap controls are available where supported. |
+| Tesseract OCR | Local scanned-document extraction | Accuracy depends on image quality and installed language packs. |
+| Docker | Reproducible deployment | Initial builds require internet access and compatible container tooling. |
+
+### Known Provider Limitation
+
+During prototype testing, Gemini speech generation encountered HTTP 429 quota-exceeded errors.
+
+When cloud speech synthesis fails, IDA attempts browser-based speech fallback where supported.
+
+Cloud AI availability, pricing, latency and usage limits depend on the external provider. Free-tier availability is not guaranteed.
+
+IDA does not claim uninterrupted cloud service availability.
+
+## Privacy and Responsible AI
+
+IDA is an educational prototype intended for synthetic documents.
+
+- Use fictional or synthetic loan agreements.
+- Do not upload real borrower information.
+- Do not upload Aadhaar, PAN or banking credentials.
+- External AI and speech services may process submitted content.
+- Provider retention policies may apply.
+- Missing financial information remains uncertain.
+- Financial simulations disclose relevant assumptions.
+- Comprehension reports do not constitute legal certification.
+- IDA does not recommend whether a user should accept a loan.
+
+The prototype is not intended for unrestricted production deployment.
+
+There is no built-in production authentication or per-user provider quota management. These safeguards would be required before a public production rollout.
+
+## Testing and Verification
+
+The documented release verification records report:
+
+| Test category | Recorded result |
+|---------------|-----------------|
+| Python automated tests | 182 passed |
+| Node.js automated tests | 46 passed |
+| Total automated tests | 228 passed |
+| Production frontend build | Passed |
+| Formatting and static checks | Passed |
+
+Docker image build, container health, API health and main-screen loading were manually verified on Apple Silicon.
+
+These are recorded development verification results, not a claim that every test has been rerun against every subsequent change.
+
+### Remaining Validation
+
+- Comprehensive microphone testing.
+- Spoken-output validation across all configured languages.
+- Complete end-to-end manual assessment.
+- Cross-platform verification on Windows and Linux.
+- Comprehensive accessibility and device compatibility.
+- Provider availability and latency testing.
+
+See [TEST_RESULTS.md](TEST_RESULTS.md) for detailed verification records and limitations.
+
+## Target Users
+
+IDA is designed primarily for:
+
+- First-time personal loan borrowers.
+- Students and young professionals.
+- Individuals facing financial literacy barriers.
+- Regional-language speakers.
+- Rural and semi-urban communities.
+- Financial literacy educators.
+
+## Social Impact
+
+IDA supports the broader goal of Everyday Access for All by making complex financial information more approachable through accessible, multilingual interaction.
+
+Potential future applications include:
+
+- Financial literacy programmes.
+- Consumer awareness initiatives.
+- Community education.
+- Self-help groups.
+- Financial inclusion initiatives.
+
+These represent proposed applications rather than existing institutional partnerships.
+
+## Proposed Rollout
+
+### Phase 1 — Prototype Validation
+
+- Conduct supervised usability testing.
+- Validate English and Tamil explanations.
+- Measure comprehension improvement.
+- Identify speech and extraction limitations.
+
+### Phase 2 — Community Pilot
+
+- Explore partnerships with colleges, NGOs and financial literacy educators.
+- Collect structured feedback using synthetic documents.
+- Improve accessibility and multilingual reliability.
+
+### Phase 3 — Responsible Expansion
+
+- Extend validated regional-language support.
+- Improve document extraction and assessment coverage.
+- Introduce production-grade privacy and access controls.
+- Explore institutional adoption and sustainable deployment.
+
+## Future Scope
+
+- Improved regional-language and code-mixed speech recognition.
+- More robust OCR and document-layout understanding.
+- Additional loan agreement categories.
+- Improved provider fallback and cost management.
+- Expanded financial scenario assessment.
+- Accessibility validation with representative users.
+- Privacy-preserving deployment options.
+
+## Developer Checks
+
+For local development, install the required Python and Node.js dependencies and Tesseract with English and Tamil language packs.
+
+Backend checks:
+
+```bash
 python -m pytest -q
 python -m ruff check .
 python -m ruff format --check .
+```
+
+Frontend checks:
+
+```bash
+npm ci
 npm run lint
 npm test
 npm run build
 ```
 
-Activate the virtual environment first, or replace `python` with its platform-specific path above. `npm run lint` checks Prettier formatting, not ESLint. OCR tests require local Tesseract/language packs. See requirements-lock.txt and requirements-container.txt for pinned packages; container base tags and apt repositories are not immutable snapshots.
+Docker is the recommended evaluation and deployment workflow.
 
-## Technical documentation
+## Technical Documentation
 
-- [COMPREHENSION.md](COMPREHENSION.md): criteria, Basic/Enhanced evaluation and abstention.
-- [FINANCIAL.md](FINANCIAL.md): exact validation, Decimal calculations and supported simulations.
-- [VOICE.md](VOICE.md): commands, lifecycle, device limitations and manual checks.
-- [UI_REPORT.md](UI_REPORT.md): evidence-based report and UI verification.
-- [SECURITY.md](SECURITY.md): safeguards, privacy and remaining risks.
-- [TEST_RESULTS.md](TEST_RESULTS.md): final evidence and pending checks.
-- [DEPLOYMENT.md](DEPLOYMENT.md) and [AUDIT.md](AUDIT.md): implementation/verification history; later dated updates supersede older status statements.
-- [RELEASE_MANIFEST.md](RELEASE_MANIFEST.md): release inventory, source-line counting method and exclusions.
+| Document | Description |
+|----------|-------------|
+| [COMPREHENSION.md](COMPREHENSION.md) | Assessment and evaluation methodology |
+| [FINANCIAL.md](FINANCIAL.md) | Financial calculations and validation |
+| [VOICE.md](VOICE.md) | Voice architecture and limitations |
+| [SECURITY.md](SECURITY.md) | Privacy and security considerations |
+| [TEST_RESULTS.md](TEST_RESULTS.md) | Verification evidence |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Deployment instructions |
+| [AUDIT.md](AUDIT.md) | Implementation and verification history |
+| [UI_REPORT.md](UI_REPORT.md) | Interface and reporting documentation |
+| [RELEASE_MANIFEST.md](RELEASE_MANIFEST.md) | Release inventory and source-line counting |
 
-Publish only the contents of this prepared folder at the repository root. The package excludes personal workspace paths, installed dependencies, generated builds, caches, real environment files and earlier ZIPs. Publishing itself has not been performed.
+## Disclaimer
+
+IDA is an educational research and hackathon prototype.
+
+It does not provide financial advice, legal advice, credit recommendations, lending decisions or certification of informed consent.
+
+Users should consult qualified professionals before making real financial decisions.
+
+---
+
+**IDA — Informed Decision Assistant**
+
+*Understand Before You Agree.*
+
+Built for Scaler HackOS — Everyday Access for All.
